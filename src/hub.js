@@ -196,6 +196,33 @@ export class SessionHub {
     return { ok: true, sessionId: id };
   }
 
+  /**
+   * Keep the persisted pick and what the island actually shows from drifting apart.
+   * The island renders whichever session the activity store has data for, so when the
+   * saved pick has none (restored from an earlier run, or already pruned after going
+   * idle) the panel shows a reply from one conversation while this bar still names
+   * another. Adopt the conversation on show so both describe the same one.
+   */
+  follow(sessionId, store) {
+    if (!this.enabled || !sessionId || sessionId === this.sessionId) return false;
+    // 只认会话列表里的对话：子智能体只在需要你时露脸，不成灵动岛的当前对话。
+    if (!this.summaries.some(s => s.id === sessionId)) return false;
+    // 用户选中的对话本轮还有数据时，内容本来就显示它，不要被别的任务带走。
+    if (store?.sessions?.has(this.sessionId)) return false;
+    // 工作区列表还没读到时先不动，下一次快照会再对一次，避免只换对话不换工作区。
+    const owner = this.ownerOf(sessionId);
+    if (!owner) return false;
+    const from = this.sessionId;
+    this.sessionId = sessionId;
+    this.workspaceId = owner.id;
+    const entry = store?.sessions?.get?.(sessionId);
+    if (entry?.title && !this.titles.has(sessionId)) this.titles.set(sessionId, { title: entry.title, at: entry.updated || 0 });
+    this.#rows();
+    this.#save();
+    this.log('follow', { from, to: sessionId, workspace: this.workspaceId });
+    return true;
+  }
+
   /** The preset used by new chats: the roster's `standard`, else whatever the host calls 标准. */
   async standardPreset() {
     if (this.preset !== undefined) return this.preset;

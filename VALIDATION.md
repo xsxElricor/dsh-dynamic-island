@@ -5,6 +5,7 @@
 - 插件 0.1.2：`peerDependencies` 更新为 `@deepseek-ai/dsh 0.2.2-rc.3`、`@deepseek-ai/schemastery ~3.19.0`，并补 `engines.dsh ^0.2.2-rc.3`；`evaluatePluginCompatibility` 通过。
 - 实际安装版 Harness 的兼容门禁与真实 Cordis 事件派发通过（`npm run test:host`，宿主路径 `D:\Arti-Intel\DSH`）。
 - 插件已在 Harness 0.2.2-rc.3 中重新启用：`include:dsh-dynamic-island` 为 active，灵动岛窗口正常刷新 hub 与余额。
+- 修复顶部会话栏与展开面板显示不同对话：保存的选择在本轮没有活动数据时（重开 Harness 后从 `hub.json` 恢复、或空闲 10 分钟后被清理），面板跟随最近任务，而会话栏仍停在旧选择。现在 `islandSnapshot` 让会话栏跟随面板实际显示的对话，并把新选择写回 `hub.json`；显式选中的对话只要本轮还有数据就不被别的任务带走，子智能体也不会成为当前对话。`npm test` 通过（新增 `tests/hub.test.mjs` 3 项），`npm run test:host` 通过。
 
 2026-10-25，Windows，DeepSeek Harness Desktop 0.2.1-rc.3，现有 Electron 44.0.0。
 

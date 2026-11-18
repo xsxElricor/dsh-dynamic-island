@@ -77,6 +77,9 @@ export function islandSnapshot(ctx, store, known, desk, extra = {}) {
   // 继续对话的目标：当前显示的任务，或最近一个顶层任务（不会是子智能体）。
   const chat = extra.chat?.target(store, known, data.sessionId);
   data.chat = chat ? (extra.prefs?.details === false ? { ...chat, title: '', reply: '' } : chat) : null;
+  // 顶部会话栏跟随面板真正显示的那个任务：保存的对话本轮没有数据时，内容会落到
+  // 另一个任务上，这里把选择改成显示中的对话，避免「上面写 A、下面显示 B」。
+  extra.hub?.follow?.(data.sessionId, store);
   if (extra.hub) data.hub = extra.hub.view();
   return data;
 }
