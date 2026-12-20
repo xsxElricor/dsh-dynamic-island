@@ -1,5 +1,13 @@
 # 验证记录
 
+2026-12-20，Windows，DeepSeek Harness Desktop（`engines.dsh` 声明兼容 `>=0.2.2-rc.3 <0.4.0`）。
+
+- 插件 0.1.3：
+  - `peerDependencies` 与 `engines.dsh` 放宽为 `>=0.2.2-rc.3 <0.4.0`，`@deepseek-ai/schemastery` 保持 `~3.19.0`。
+  - 设置页左侧导航使用插件自己的灵动岛胶囊图标（`settings.section.icon`，跟随 `currentColor` 适配浅色/深色与选中态）。
+  - 审批拦截在宿主移除 `AgentRegistry.roots()` 后回退到 `agents.list()`，并按 `session.header.origin === 'subagent'` 跳过子智能体；新增对应回归测试。
+  - `npm test` 通过：39 项，38 通过、1 跳过（Harness schema 库在本机不可达）；`node --check web/client.js` 通过。
+
 2026-11-18，Windows，DeepSeek Harness Desktop 0.2.2-rc.3（Electron 44.7.0，schemastery 3.19.0）。
 
 - 插件 0.1.2：`peerDependencies` 更新为 `@deepseek-ai/dsh 0.2.2-rc.3`、`@deepseek-ai/schemastery ~3.19.0`，并补 `engines.dsh ^0.2.2-rc.3`；`evaluatePluginCompatibility` 通过。
@@ -72,3 +80,9 @@
 - `userQuestions` 的提问新增 `intent.kind = 'approval'`（只有批准/拒绝的权限决定）。灵动岛只接管没有 `intent` 的普通提问，新增类型与计划审阅一样留在 Harness 中回答，行为不变。
 - 设置页新增可选的 `settings.section.icon` 插槽，本插件未使用，沿用默认图标。
 - 运行代码只更新宿主版本的回退值。`npm test` 通过。真实宿主契约（`npm run test:host`）与桌面窗口检查（`npm run test:desktop`）需在本机升级后的 Harness 上运行。
+
+## v0.6.3 设置页导航图标（2026-12-10）
+- 设置对话框左侧导航里本插件一直是宿主的默认齿轮图标：宿主的设置外壳只认识 account、models、agent-presets、plugins 等内置 id，其余 id 一律回退为设置齿轮。按宿主 0.2.2 的 `settings.section.icon` 插槽，用 id `dsh-dynamic-island` 注册自己的图标——灵动岛胶囊居中、右侧挖出镜头圆孔；路径用 `fill="currentColor"` 和 `fill-rule="evenodd"` 挖空，不依赖 mask、id 或背景色，浅色/深色与选中态都随导航按钮的文字颜色走。
+- 图标与设置分区用同一个 `configForms.whileServed([ENTRY])` 注册，插件停用或配置不提供时一起撤下；`node --check web/client.js` 通过。
+- 已在运行中的 Harness 里确认注册生效：`settings.section.icon` 的 occupants 出现 `dsh-dynamic-island`（order 30）。设置面板里 16 px 的实际渲染仍需刷新页面后目视确认。
+- 未改动插件卡片/详情页的图标：那一个来自包清单的 `./icon` 导出，本插件仍未提供，仍是插件管理器的默认图稿。

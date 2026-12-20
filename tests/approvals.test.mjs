@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ApprovalDesk,summarizeCall,callDetail} from '../src/approvals.js';
 
-function fakeCtx(roots){
+function fakeCtx(roots,agents={roots:()=>roots}){
   const hooks=[];
   return {
-    hooks,get:name=>name==='agents'?{roots:()=>roots}:undefined,
+    hooks,get:name=>name==='agents'?agents:undefined,
     on(name,cb,options={}){const hook={name,cb};hooks[options.prepend?'unshift':'push'](hook);return()=>hooks.splice(hooks.indexOf(hook),1);},
     waterfall(name,request,inner){const cbs=hooks.filter(h=>h.name===name).map(h=>h.cb);const next=()=>(cbs.shift()??inner)(request,next);return next();}
   };
@@ -66,4 +66,23 @@ test('call summaries show what is being approved',()=>{
   assert.deepEqual(summarizeCall('web_fetch',JSON.stringify({url:'https://x.dev'})),{label:'网址',text:'https://x.dev',mono:true});
   assert.equal(callDetail(session([toolCall('a','bash',{command:'ls'}),toolCall('b','edit',{path:'x'})]),'a').text,'ls');
   assert.equal(callDetail(session(),'zz'),null);
+});
+
+test('a host with agents.list() but no removed roots() still intercepts top-level approvals',async()=>{
+  const root={session:session([toolCall('c1','bash',{command:'npm publish'})])};
+  const sub={session:{id:'s2',seq:0,header:{origin:'subagent'},eventAt:()=>null}};
+  const ctx=fakeCtx([root,sub],{list:()=>[root,sub]});const desk=new ApprovalDesk(ctx);desk.attach();
+  let downstream=0;ctx.on('approval/request',async()=>{downstream++;return 'allowed-once';});
+  const pending=ctx.waterfall('approval/request',{agent:root,toolName:'bash',callId:'c1',reason:'needs network',signal:new AbortController().signal},()=>new Promise(()=>{}));
+  const [row]=desk.list();
+  assert.ok(row,'top-level request is shown on the island');
+  assert.equal(row.detail.text,'npm publish');
+  assert.deepEqual(desk.decide(row.id,'rejected'),{ok:true});
+  assert.equal(await pending,'rejected');
+  assert.equal(desk.list().length,0);
+  // sub-agent sessions still pass straight through, even though list() includes them
+  assert.equal(await ctx.waterfall('approval/request',{agent:sub,toolName:'bash',signal:new AbortController().signal},()=>0),'allowed-once');
+  // both requests were delegated downstream (by design the island races the Harness card, then retires it)
+  assert.equal(downstream,2);
+  assert.equal(desk.list().length,0);
 });

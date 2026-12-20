@@ -144,6 +144,15 @@ window.__ModuleLoader__.load({
 			return jsxs("div", { className: "dshi-row", children: [jsxs("div", { className: "dshi-label", children: [jsx("b", { children: label }), jsx("span", { children: hint })] }), children] });
 		}
 
+		// 设置页左侧导航的图标：一个带镜头的灵动岛胶囊，跟随 currentColor 适配浅色/深色与选中态。
+		const ISLAND_ICON = "M4 5h8a3 3 0 1 1 0 6H4a3 3 0 1 1 0-6Zm6.9 1.6a1.4 1.4 0 0 0 0 2.8a1.4 1.4 0 0 0 0-2.8Z";
+		function IslandIcon({ size = 16 }) {
+			return jsx("svg", {
+				width: size, height: size, viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false",
+				children: jsx("path", { fill: "currentColor", fillRule: "evenodd", d: ISLAND_ICON })
+			});
+		}
+
 		function IslandSection({ t, useIsland, write }) {
 			const snap = useIsland((value) => value);
 			const [pending, setPending] = React.useState({});
@@ -208,6 +217,11 @@ window.__ModuleLoader__.load({
 				locale: NS,
 				inject: () => ({ hooks: { island: form }, write })
 			}, IslandSection))), "dsh-dynamic-island: settings section");
+			ctx.effect(() => ctx.configForms.whileServed([ENTRY], () => ctx.slots.inject("settings.section.icon", () => ctx.slots.register({
+				name: "settings.section.icon",
+				id: "dsh-dynamic-island",
+				order: 30
+			}, IslandIcon))), "dsh-dynamic-island: settings nav icon");
 		}
 
 		exports.NS = NS;

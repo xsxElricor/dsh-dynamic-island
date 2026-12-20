@@ -52,8 +52,15 @@ export class ApprovalDesk {
     const desk = this;
     return this.ctx.on('approval/request', function (request, next) { return desk.intercept(request, next); }, { global: true, prepend: true });
   }
+  /** Live top-level agents only. Harness 0.2.1-rc.3 removed AgentRegistry.roots(), so fall back to list() and skip subagent sessions. */
   isRoot(agent) {
-    try { const agents = this.ctx.get?.('agents'); return !!agents && (agents.roots?.() ?? []).includes(agent); } catch { return false; }
+    try {
+      if (!agent?.session || agent.session.header?.origin === 'subagent') return false;
+      const agents = this.ctx.get?.('agents') ?? this.ctx.agents;
+      if (!agents) return false;
+      const live = typeof agents.roots === 'function' ? agents.roots() : (agents.list?.() ?? []);
+      return live.includes(agent);
+    } catch { return false; }
   }
   intercept(request, next) {
     if (!this.enabled || !request?.agent?.session || request.signal?.aborted || !this.isRoot(request.agent)) return next();
